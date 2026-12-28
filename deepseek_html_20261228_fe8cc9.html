@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пошли на каток</title>
+<link href="https://fonts.cdnfonts.com/css/circlet" rel="stylesheet">
+
+<style>
+  * { box-sizing: border-box; }
+  :root { --font: 'Circlet', cursive; }
+
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: var(--font);
+    background: radial-gradient(circle at 50% 0%, #eaf4ff 0%, #f7fbff 60%, #ffffff 100%);
+    color: #1f2937;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; position: relative;
+  }
+
+  .scene { text-align: center; position: relative; z-index: 1; padding: 20px; }
+
+  .question {
+    font-size: clamp(28px, 5vw, 44px);
+    line-height: 1.25; margin-bottom: 44px;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  .buttons { display: flex; gap: 36px; justify-content: center; flex-wrap: wrap; }
+
+  button {
+    font-family: var(--font);
+    font-size: clamp(20px, 2.5vw, 26px);
+    padding: 14px 48px; border: none; border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+
+  .btn-yes {
+    background: #4ade80; color: #14532d;
+    box-shadow: 0 6px 20px rgba(74, 222, 128, 0.45);
+  }
+  .btn-yes:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(74,222,128,0.55); }
+
+  .btn-no {
+    background: #f87171; color: #7f1d1d;
+    box-shadow: 0 6px 20px rgba(248, 113, 113, 0.45);
+  }
+  .btn-no:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(248,113,113,0.55); }
+
+  @keyframes bubble-pop {
+    0%   { transform: scale(1);    opacity: 1;   filter: blur(0); }
+    40%  { transform: scale(1.35); opacity: 0.85; filter: blur(1px); }
+    70%  { transform: scale(1.7);  opacity: 0.35; filter: blur(3px); }
+    100% { transform: scale(2.4);  opacity: 0;   filter: blur(8px); }
+  }
+  .popping { animation: bubble-pop 0.55s ease-out forwards; pointer-events: none; }
+
+  .corner {
+    position: fixed;
+    font-family: var(--font);
+    font-size: clamp(18px, 2vw, 24px);
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(255,255,255,0.92);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    cursor: pointer;
+    opacity: 0; transform: scale(0.4);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    z-index: 20; user-select: none;
+    border: 1px solid rgba(0,0,0,0.05);
+  }
+  .corner.show { opacity: 1; transform: scale(1); }
+  .corner.tr { top: 22px; right: 22px; }
+  .corner.tl { top: 22px; left: 22px; }
+
+  @keyframes burn {
+    0%   { transform: scale(1) rotate(0);    opacity: 1; filter: brightness(1); }
+    40%  { transform: scale(1.08) rotate(4deg); opacity: 0.85; filter: brightness(1.6) blur(1px); }
+    70%  { transform: scale(0.9) rotate(10deg);  opacity: 0.5;  filter: brightness(2.5) blur(3px); background: rgba(255,120,20,0.9); color: #fff; }
+    100% { transform: scale(0.2) rotate(25deg) translateY(-25px); opacity: 0; filter: brightness(4) blur(8px); background: transparent; }
+  }
+  .burning { animation: burn 0.85s ease-out forwards; pointer-events: none; }
+
+  @keyframes fade-out { to { opacity: 0; transform: scale(0.94); } }
+  @keyframes fade-in  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-out { animation: fade-out 0.5s ease-out forwards; }
+  .fade-in  { animation: fade-in 0.55s ease-out; }
+
+  .sad { font-size: clamp(64px, 12vw, 100px); line-height: 1; margin-bottom: 24px; opacity: 0.85; }
+  .sorry { font-size: clamp(22px, 3.5vw, 32px); }
+
+  .time-question { font-size: clamp(26px, 4vw, 40px); margin-bottom: 26px; }
+  .time-input {
+    font-family: var(--font);
+    font-size: clamp(20px, 2.4vw, 24px);
+    padding: 14px 26px;
+    border: 2px solid #4ade80; border-radius: 999px;
+    outline: none; text-align: center;
+    display: block; margin: 0 auto;
+    min-width: 260px; max-width: 90vw;
+    background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .time-input:focus { border-color: #22c55e; box-shadow: 0 0 0 4px rgba(74,222,128,0.2); }
+  .time-input.error { border-color: #ef4444; animation: shake 0.3s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .send-btn {
+    font-family: var(--font);
+    font-size: clamp(20px, 2.4vw, 24px);
+    padding: 14px 44px; border: none; border-radius: 999px;
+    background: #4ade80; color: #14532d; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(74, 222, 128, 0.45);
+    display: block; margin: 28px auto 0;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  .send-btn:hover { transform: translateY(-2px); }
+  .send-btn:disabled { background: #bbf7d0; color: #166534; cursor: default; }
+
+  .pixel { position: fixed; pointer-events: none; z-index: 200; border-radius: 2px; }
+
+  /* ============ ЁЛОЧКА ============ */
+  .tree-container {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center; z-index: 100;
+    animation: fade-in 0.6s ease-out;
+    transition: filter 1s ease-out;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tree-container.complete {
+    filter: drop-shadow(0 0 22px rgba(34, 197, 94, 0.5));
+  }
+
+  /* ---- Звезда (пульсирует) ---- */
+  .tree-star {
+    display: inline-block;
+    transform-origin: center center;
+    transform: scale(1);
+    transition: opacity 0.5s ease;
+    opacity: 0;
+  }
+  .tree-star.shown { opacity: 1; }
+  .tree-star.pulsing {
+    animation: star-pulse 1.1s ease-in-out infinite;
+    filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9));
+  }
+  @keyframes star-pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(0.45); }
+  }
+
+  /* ---- Тело ёлки / ствол ---- */
+  .tree-body, .tree-trunk { display: block; }
+
+  .tree-level {
+    display: block; line-height: 1.0; text-align: center;
+    white-space: nowrap;
+  }
+  .tree-char {
+    display: inline-block;
+    width: clamp(7px, 1.3vw, 18px);
+    height: clamp(10px, 1.6vw, 22px);
+    text-align: center;
+    font-family: var(--font);
+    font-size: clamp(10px, 1.6vw, 22px);
+    line-height: 1;
+    font-weight: bold;
+    opacity: 0;
+    transform: scale(0) rotate(-90deg);
+    transition: opacity 0.35s ease,
+                transform 0.35s cubic-bezier(.2,1.4,.5,1),
+                color 0.2s ease,
+                text-shadow 0.2s ease;
+  }
+  .tree-char.visible { opacity: 1; transform: scale(1) rotate(0); }
+
+  .tree-char.one  { color: #22c55e; }
+  .tree-char.zero          { color: #ef4444; }
+  .tree-char.zero.yellow   { color: #eab308; }
+  .tree-char.zero.blue     { color: #3b82f6; }
+  .tree-char.zero.visible  { text-shadow: 0 0 8px currentColor; }
+
+  .tree-char.four { color: #ef4444; text-shadow: 0 0 8px rgba(239,68,68,0.8); }
+  .tree-char.four.visible { opacity: 1; transform: scale(1) rotate(0); }
+
+  /* ---- Поздравление под ёлкой ---- */
+  .tree-footer {
+    margin-top: 24px;
+    font-family: var(--font);
+    font-size: clamp(16px, 2.6vw, 28px);
+    font-weight: bold;
+    color: #14532d;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.8s ease 0.3s, transform 0.8s ease 0.3s;
+    text-align: center;
+    max-width: 90vw;
+    line-height: 1.2;
+  }
+  .tree-footer.shown { opacity: 1; transform: translateY(0); }
+  .tree-footer .smile {
+    display: inline-block;
+    font-size: 1.3em;
+    margin-left: 6px;
+    animation: smile-bounce 1.4s ease-in-out infinite;
+  }
+  @keyframes smile-bounce {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50%      { transform: translateY(-4px) rotate(8deg); }
+  }
+</style>
+</head>
+
+<body>
+
+<div id="app">
+  <div class="scene" id="scene1">
+    <div class="question">пошли гулять на каток<br>2 января</div>
+    <div class="buttons">
+      <button class="btn-yes" id="btnYes">да</button>
+      <button class="btn-no"  id="btnNo">нет</button>
+    </div>
+  </div>
+</div>
+
+<div class="corner tr" id="corn1">точно?</div>
+<div class="corner tl" id="corn2">тоооооочно?</div>
+
+<script>
+  const app    = document.getElementById('app');
+  const scene1 = document.getElementById('scene1');
+  const btnYes = document.getElementById('btnYes');
+  const btnNo  = document.getElementById('btnNo');
+  const corn1  = document.getElementById('corn1');
+  const corn2  = document.getElementById('corn2');
+
+  /* ========== «НЕТ» → пузырь лопается, справа «точно?» ========== */
+  btnNo.addEventListener('click', () => {
+    if (btnNo.classList.contains('popping')) return;
+    btnNo.classList.add('popping');
+    setTimeout(() => {
+      btnNo.style.display = 'none';
+      corn1.classList.add('show');
+    }, 550);
+  });
+
+  /* ========== «точно?» → сгорает, слева «тоооооочно?» ========== */
+  corn1.addEventListener('click', () => {
+    if (corn1.classList.contains('burning')) return;
+    corn1.classList.add('burning');
+    setTimeout(() => {
+      corn1.style.display = 'none';
+      corn2.classList.add('show');
+    }, 850);
+  });
+
+  /* ========== «тоооооочно?» → сгорает, грустный финал ========== */
+  corn2.addEventListener('click', () => {
+    if (corn2.classList.contains('burning')) return;
+    corn2.classList.add('burning');
+    setTimeout(() => {
+      corn2.style.display = 'none';
+      showSadScene();
+    }, 850);
+  });
+
+  function showSadScene() {
+    scene1.classList.add('fade-out');
+    setTimeout(() => {
+      app.innerHTML = `
+        <div class="scene fade-in">
+          <div class="sad">☹</div>
+          <div class="sorry">прости, что потревожил</div>
+        </div>`;
+    }, 500);
+  }
+
+  /* ========== «ДА» → сцена со временем ========== */
+  btnYes.addEventListener('click', () => {
+    corn1.style.display = 'none';
+    corn2.style.display = 'none';
+    scene1.classList.add('fade-out');
+    setTimeout(showTimeScene, 500);
+  });
+
+  function showTimeScene() {
+    app.innerHTML = `
+      <div class="scene fade-in">
+        <div class="time-question">а какое время?</div>
+        <input class="time-input" id="timeInput" type="text"
+               maxlength="60" placeholder="например, 15:00" autocomplete="off">
+        <button class="send-btn" id="sendBtn">отправить</button>
+      </div>`;
+
+    const input   = document.getElementById('timeInput');
+    const sendBtn = document.getElementById('sendBtn');
+    input.focus();
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendBtn.click();
+    });
+
+    sendBtn.addEventListener('click', () => {
+      const time = input.value.trim();
+      if (!time) {
+        input.classList.add('error');
+        input.focus();
+        setTimeout(() => input.classList.remove('error'), 400);
+        return;
+      }
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'отправляю…';
+
+      explodeButton(sendBtn);   // визуал
+      sendEmail(time);          // тихая отправка (без окон, без mailto)
+
+      setTimeout(() => {
+        app.innerHTML = '';
+        showTree();
+      }, 950);
+    });
+  }
+
+  /* ============================================================
+     ТИХАЯ ОТПРАВКА EMAIL через FormSubmit.co
+     - Никаких mailto, никаких всплывающих окон.
+     - Она ничего не замечает: клик → пиксели → ёлочка.
+     ------------------------------------------------------------
+     ⚠️ ВАЖНО (один раз): при самой первой отправке FormSubmit
+     пришлёт на kosty.mol4@gmail.com письмо со ссылкой
+     «Activate Form». Нужно один раз кликнуть её — после этого
+     ВСЕ последующие письма приходят автоматически и тихо.
+     ------------------------------------------------------------
+     ⚠️ Открывать сайт нужно через http/https (не file://),
+     иначе браузер может заблокировать fetch.
+  ============================================================ */
+  function sendEmail(time, retries = 2) {
+    const payload = {
+      _subject: '🎿 Идём на каток 2 января!',
+      message: `Она согласилась пойти на каток 2 января.\nВремя: ${time}`,
+      time: time
+    };
+
+    fetch('https://formsubmit.co/ajax/kosty.mol4@gmail.com', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    })
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(data => console.log('[email] отправлено:', data))
+    .catch(err => {
+      console.warn('[email] ошибка:', err);
+      if (retries > 0) {
+        setTimeout(() => sendEmail(time, retries - 1), 1500);
+      }
+    });
+  }
+
+  /* ========== Разлёт кнопки на пиксели ========== */
+  function explodeButton(btn) {
+    const rect = btn.getBoundingClientRect();
+    const cx   = rect.left + rect.width  / 2;
+    const cy   = rect.top  + rect.height / 2;
+    const colors = ['#4ade80', '#22c55e', '#16a34a', '#86efac', '#ffffff', '#bbf7d0'];
+
+    for (let i = 0; i < 80; i++) {
+      const p = document.createElement('div');
+      p.className = 'pixel';
+      const size = 4 + Math.random() * 7;
+      p.style.width  = size + 'px';
+      p.style.height = size + 'px';
+      p.style.left   = (cx - size / 2) + 'px';
+      p.style.top    = (cy - size / 2) + 'px';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.opacity = '1';
+      document.body.appendChild(p);
+
+      const angle = Math.random() * Math.PI * 2;
+      const dist  = 90 + Math.random() * 260;
+      const dx    = Math.cos(angle) * dist;
+      const dy    = Math.sin(angle) * dist;
+      const rot   = (Math.random() - 0.5) * 720;
+
+      p.style.transition = 'transform 1.1s cubic-bezier(.2,.8,.3,1), opacity 1.1s ease-out';
+
+      requestAnimationFrame(() => {
+        p.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+        p.style.opacity   = '0';
+      });
+      setTimeout(() => p.remove(), 1300);
+    }
+    btn.style.opacity = '0';
+  }
+
+  /* ========== ЁЛОЧКА ========== */
+  function showTree() {
+    const container = document.createElement('div');
+    container.className = 'tree-container';
+    document.body.appendChild(container);
+
+    /* --- 1. Звезда: ромб из «4» (5×5), пульсирует --- */
+    const starRows = [
+      '  4  ',
+      ' 444 ',
+      '44444',
+      ' 444 ',
+      '  4  '
+    ];
+
+    const starDiv = document.createElement('div');
+    starDiv.className = 'tree-star';
+    const starEls = [];
+    const starMaxWidth = 5;
+
+    starRows.forEach(row => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'tree-level';
+
+      const pad = Math.floor((starMaxWidth - row.length) / 2);
+      for (let p = 0; p < pad; p++) {
+        const sp = document.createElement('span');
+        sp.className = 'tree-char';
+        rowEl.appendChild(sp);
+      }
+      for (const ch of row) {
+        const el = document.createElement('span');
+        el.textContent = '4';
+        el.className = 'tree-char four';
+        starEls.push(el);
+        rowEl.appendChild(el);
+      }
+      for (let p = 0; p < starMaxWidth - row.length - pad; p++) {
+        const sp = document.createElement('span');
+        sp.className = 'tree-char';
+        rowEl.appendChild(sp);
+      }
+      starDiv.appendChild(rowEl);
+    });
+    container.appendChild(starDiv);
+
+    /* --- 2. Тело ёлки (14 уровней) --- */
+    const bodyDiv = document.createElement('div');
+    bodyDiv.className = 'tree-body';
+    const bodyRows = 14;
+    const body = [];
+    for (let i = 0; i < bodyRows; i++) {
+      const width = 2 * i + 1;
+      let row = '';
+      for (let j = 0; j < width; j++) {
+        if (j === 0 || j === width - 1) row += '1';
+        else row += Math.random() < 0.45 ? '0' : '1';
+      }
+      body.push(row);
+    }
+
+    /* --- 3. Ствол (широкий: 3×4) --- */
+    const trunk = ['111', '111', '111', '111'];
+
+    const allBodyRows = [...body, ...trunk];
+    const maxWidth = Math.max(...allBodyRows.map(r => r.length));
+
+    const oneEls  = [];
+    const zeroEls = [];
+
+    function appendRow(rowEl, row, maxW) {
+      const padLeft = Math.floor((maxW - row.length) / 2);
+      for (let p = 0; p < padLeft; p++) {
+        const sp = document.createElement('span');
+        sp.className = 'tree-char';
+        rowEl.appendChild(sp);
+      }
+      for (const ch of row) {
+        const el = document.createElement('span');
+        if (ch === '1') {
+          el.textContent = '1';
+          el.className = 'tree-char one';
+          oneEls.push(el);
+        } else {
+          el.textContent = '0';
+          const color = ['', 'yellow', 'blue'][Math.floor(Math.random() * 3)];
+          el.className = 'tree-char zero' + (color ? ' ' + color : '');
+          el.dataset.color = color;
+          zeroEls.push(el);
+        }
+        rowEl.appendChild(el);
+      }
+      for (let p = 0; p < maxW - row.length - padLeft; p++) {
+        const sp = document.createElement('span');
+        sp.className = 'tree-char';
+        rowEl.appendChild(sp);
+      }
+    }
+
+    body.forEach(row => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'tree-level';
+      appendRow(rowEl, row, maxWidth);
+      bodyDiv.appendChild(rowEl);
+    });
+
+    const trunkDiv = document.createElement('div');
+    trunkDiv.className = 'tree-trunk';
+    trunk.forEach(row => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'tree-level';
+      appendRow(rowEl, row, maxWidth);
+      trunkDiv.appendChild(rowEl);
+    });
+
+    container.appendChild(bodyDiv);
+    container.appendChild(trunkDiv);
+
+    /* --- 4. Поздравление внизу --- */
+    const footer = document.createElement('div');
+    footer.className = 'tree-footer';
+    footer.innerHTML = `Ну, чо тогда с НОВЫМ ГОДОМ!<span class="smile">😊</span>`;
+    container.appendChild(footer);
+
+    /* ================= АНИМАЦИИ ПОЯВЛЕНИЯ ================= */
+
+    // Звезда: появляется первой
+    starEls.forEach((el, i) => {
+      setTimeout(() => el.classList.add('visible'), i * 40);
+    });
+    setTimeout(() => {
+      starDiv.classList.add('shown');
+      // После появления — включаем пульсацию
+      setTimeout(() => starDiv.classList.add('pulsing'), 300);
+    }, starEls.length * 40 + 100);
+
+    // Единицы (ствол + тело) — растут сверху вниз
+    const startOnes = starEls.length * 40 + 400;
+    oneEls.forEach((el, i) => {
+      setTimeout(() => el.classList.add('visible'), startOnes + i * 6);
+    });
+
+    // Нули — появляются хаотично и начинают мигать
+    const startZeros = startOnes + oneEls.length * 6 + 100;
+    zeroEls.forEach(el => {
+      setTimeout(() => {
+        el.classList.add('visible');
+        startZeroToggle(el);
+      }, startZeros + Math.random() * 900);
+    });
+
+    // Поздравление — после того как дерево выросло
+    setTimeout(() => footer.classList.add('shown'), startZeros + 800);
+    setTimeout(() => container.classList.add('complete'), startZeros + 1600);
+  }
+
+  /* Переключение 0 ⇄ 1 каждые ~0.4 сек, у каждого своя фаза */
+  function startZeroToggle(el) {
+    let isOne = false;
+
+    function tick() {
+      const delay = 350 + Math.random() * 100; // 350–450 мс
+      setTimeout(() => {
+        const color = el.dataset.color;
+
+        if (isOne) {
+          el.classList.remove('one');
+          el.classList.add('zero');
+          if (color) el.classList.add(color);
+          el.textContent = '0';
+        } else {
+          el.classList.remove('zero', 'yellow', 'blue');
+          el.classList.add('one');
+          el.textContent = '1';
+        }
+        isOne = !isOne;
+        tick();
+      }, delay);
+    }
+
+    setTimeout(tick, Math.random() * 400);
+  }
+</script>
+</body>
+</html>
